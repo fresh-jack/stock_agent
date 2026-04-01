@@ -6,6 +6,7 @@ from datetime import date
 from app.repository.stock_repository import stock_repository
 from app.services.stock_service import stock_service
 from app.schemas.response import TAAnalysisResult
+from app.services.stock_analysis_agent_service import get_stock_analysis_agent_service
 
 app = FastAPI(title="Stock Agent API")
 
@@ -89,3 +90,31 @@ def get_technical_analysis(stock_code: str, days: int = 60):
     """
     result = stock_service.analyze_technical_indicators(stock_code, days)
     return result
+
+@app.get("/agent/analyze/{stock_code}")
+def agent_analyze(stock_code: str, days: int = 60):
+    """
+    智能体完整分析接口
+    
+    使用 LangGraph 智能体流程，包含：
+    1. 数据收集
+    2. 技术分析
+    3. 形态识别
+    4. LLM 解读（支持豆包、OpenAI、Anthropic 等）
+    5. 报告生成
+    
+    返回完整的投资分析报告
+    """
+    # 配置 LLM 提供者（使用 OpenAI 兼容接口调用火山引擎豆包）
+    llm_config = {
+        "provider_type": "openai",  # 使用 OpenAI 兼容接口
+        "api_key": settings.OPENAI_API_KEY,
+        "model_name": settings.OPENAI_MODEL,
+        "base_url": settings.OPENAI_BASE_URL
+    }
+    
+    # 获取服务实例
+    agent_service = get_stock_analysis_agent_service(llm_config)
+    
+    report = agent_service.analyze(stock_code, days)
+    return report
