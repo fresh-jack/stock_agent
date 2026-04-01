@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Body
 from app.logger.logger import log_info, log_error, get_trace_id
 from app.config import settings
 import time
@@ -7,6 +7,7 @@ from app.repository.stock_repository import stock_repository
 from app.services.stock_service import stock_service
 from app.schemas.response import TAAnalysisResult
 from app.services.stock_analysis_agent_service import get_stock_analysis_agent_service
+from app.services.stock_agent_tool_service import create_stock_analysis_agent
 
 app = FastAPI(title="Stock Agent API")
 
@@ -118,3 +119,46 @@ def agent_analyze(stock_code: str, days: int = 60):
     
     report = agent_service.analyze(stock_code, days)
     return report
+
+@app.post("/agent/chat")
+def agent_chat(
+    query: str = Body(..., description="用户问题", embed=True),
+    stock_code: str = Body(None, description="股票代码", embed=True)
+):
+    """
+    智能体聊天接口（多工具 Agent）
+    
+    LLM 会根据问题自主选择调用工具：
+    - get_kline: 获取 K 线数据
+    - get_basic_info: 获取基本信息
+    - calculate_indicator: 计算技术指标
+    
+    Args:
+        query (str): 用户问题
+        stock_code (str, optional): 股票代码
+    
+    Returns:
+        dict: AI 回答和使用工具的详情
+    
+    Example:
+        POST /agent/chat
+        {
+            "query": "当前价格是多少？帮我分析一下技术指标",
+            "stock_code": "688195"
+        }
+    """
+    # 配置 LLM 提供者
+    llm_config = {
+        "provider_type": "openai",
+        "api_key": settings.OPENAI_API_KEY,
+        "model_name": settings.OPENAI_MODEL,
+        "base_url": settings.OPENAI_BASE_URL
+    }
+    
+    # 创建智能体
+    agent = create_stock_analysis_agent(llm_config)
+    
+    # 执行分析
+    result = agent.analyze(query, stock_code)
+    
+    return result
