@@ -112,6 +112,13 @@ class StockService:
                     "histogram": analysis_result["oscillators"]["histogram"],
                     "rsi": analysis_result["oscillators"]["rsi"]
                 },
+                candlestick_pattern={
+                    "pattern_name": analysis_result["candlestick_pattern"]["pattern_name"],
+                    "pattern_type": analysis_result["candlestick_pattern"]["pattern_type"],
+                    "signal": analysis_result["candlestick_pattern"]["signal"],
+                    "reliability": analysis_result["candlestick_pattern"]["reliability"],
+                    "description": analysis_result["candlestick_pattern"]["description"]
+                },
                 trend={
                     "signal": analysis_result["trend"]["signal"],
                     "strength": analysis_result["trend"]["strength"],

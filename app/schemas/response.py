@@ -22,6 +22,15 @@ class OscillatorIndicators(BaseModel):
     rsi: Optional[float] = None  # RSI(6) 相对强弱指标
 
 
+class CandlestickPattern(BaseModel):
+    """K 线形态"""
+    pattern_name: Optional[str] = None  # 形态名称
+    pattern_type: Optional[str] = None  # 类型：reversal（反转）, continuation（延续）
+    signal: Optional[str] = None  # bullish（看涨）, bearish（看跌）, neutral（中性）
+    reliability: Optional[str] = None  # high（高）, medium（中）, low（低）
+    description: Optional[str] = None  # 形态描述
+
+
 class TrendSignal(BaseModel):
     """趋势信号"""
     signal: str  # "bullish"（看涨）, "bearish"（看跌）, "neutral"（中性）
@@ -42,6 +51,9 @@ class TAAnalysisResult(BaseModel):
     
     # 震荡指标
     oscillators: OscillatorIndicators
+    
+    # K 线形态
+    candlestick_pattern: CandlestickPattern
     
     # 当前价格
     current_price: float

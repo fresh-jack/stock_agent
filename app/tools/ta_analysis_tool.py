@@ -1,6 +1,7 @@
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 import numpy as np
+from app.tools.candlestick_pattern_tool import CandlestickPatternTool
 
 
 class TAAnalysisTool:
@@ -286,6 +287,9 @@ class TAAnalysisTool:
         macd_data = TAAnalysisTool.calculate_macd(closes)
         rsi = TAAnalysisTool.calculate_rsi(closes, 6)
         
+        # K 线形态识别
+        pattern_info = CandlestickPatternTool.detect_pattern(kline_data)
+        
         # 趋势分析
         trend_info = TAAnalysisTool.analyze_trend(
             current_price=current_price,
@@ -313,6 +317,13 @@ class TAAnalysisTool:
                 "signal": macd_data["signal"],
                 "histogram": macd_data["histogram"],
                 "rsi": rsi
+            },
+            "candlestick_pattern": {
+                "pattern_name": pattern_info["pattern_name"],
+                "pattern_type": pattern_info["pattern_type"],
+                "signal": pattern_info["signal"],
+                "reliability": pattern_info["reliability"],
+                "description": pattern_info["description"]
             },
             "trend": trend_info,
             "latest_kline": latest_kline,
