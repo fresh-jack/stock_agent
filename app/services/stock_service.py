@@ -69,7 +69,7 @@ class StockService:
             log_error("get_kline_failed", stock_code=stock_code, error=str(e))
             raise
     
-    def analyze_technical_indicators(self, stock_code: str, days: int = 30) -> TAAnalysisResult:
+    def analyze_technical_indicators(self, stock_code: str, days: int = 60) -> TAAnalysisResult:
         """
         技术指标分析
         
@@ -105,6 +105,12 @@ class StockService:
                 },
                 volume={
                     "vol5": analysis_result["volume"]["vol5"]
+                },
+                oscillators={
+                    "macd": analysis_result["oscillators"]["macd"],
+                    "signal": analysis_result["oscillators"]["signal"],
+                    "histogram": analysis_result["oscillators"]["histogram"],
+                    "rsi": analysis_result["oscillators"]["rsi"]
                 },
                 trend={
                     "signal": analysis_result["trend"]["signal"],

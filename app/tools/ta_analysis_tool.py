@@ -1,4 +1,4 @@
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from datetime import datetime
 import numpy as np
 
@@ -23,6 +23,110 @@ class TAAnalysisTool:
         
         recent_prices = prices[-period:]
         return round(sum(recent_prices) / period, 2)
+    
+    @staticmethod
+    def calculate_ema(prices: List[float], period: int) -> List[float]:
+        """
+        计算指数移动平均线（EMA）
+        
+        Args:
+            prices: 价格列表（从旧到新）
+            period: 周期
+            
+        Returns:
+            EMA 值列表
+        """
+        if len(prices) < period:
+            return []
+        
+        ema = []
+        multiplier = 2 / (period + 1)
+        
+        # 第一个 EMA 使用 SMA
+        first_sma = sum(prices[:period]) / period
+        ema.append(first_sma)
+        
+        # 计算后续 EMA
+        for i in range(period, len(prices)):
+            next_ema = (prices[i] - ema[-1]) * multiplier + ema[-1]
+            ema.append(next_ema)
+        
+        return ema
+    
+    @staticmethod
+    def calculate_macd(prices: List[float]) -> Dict[str, float]:
+        """
+        计算 MACD 指标
+        
+        Args:
+            prices: 价格列表（从旧到新）
+            
+        Returns:
+            包含 macd, signal, histogram 的字典
+        """
+        if len(prices) < 26:
+            return {"macd": None, "signal": None, "histogram": None}
+        
+        # 计算 EMA(12) 和 EMA(26)
+        ema12 = TAAnalysisTool.calculate_ema(prices, 12)
+        ema26 = TAAnalysisTool.calculate_ema(prices, 26)
+        
+        # 确保两个 EMA 长度一致
+        min_len = min(len(ema12), len(ema26))
+        if min_len == 0:
+            return {"macd": None, "signal": None, "histogram": None}
+        
+        # DIF = EMA(12) - EMA(26)
+        dif = [ema12[-i-1] - ema26[-i-1] for i in range(min_len)]
+        
+        # DEA = DIF 的 9 日 EMA
+        dea = TAAnalysisTool.calculate_ema(dif, 9)
+        
+        if len(dea) == 0:
+            return {"macd": None, "signal": None, "histogram": None}
+        
+        # MACD 柱状图 = 2 * (DIF - DEA)
+        macd_histogram = 2 * (dif[-1] - dea[-1])
+        
+        return {
+            "macd": round(dif[-1], 4),
+            "signal": round(dea[-1], 4),
+            "histogram": round(macd_histogram, 4)
+        }
+    
+    @staticmethod
+    def calculate_rsi(prices: List[float], period: int = 6) -> Optional[float]:
+        """
+        计算 RSI（相对强弱指标）
+        
+        Args:
+            prices: 价格列表（从旧到新）
+            period: 周期，默认 6 日
+            
+        Returns:
+            RSI 值（0-100），如果数据不足则返回 None
+        """
+        if len(prices) < period + 1:
+            return None
+        
+        # 计算价格变化
+        changes = [prices[i] - prices[i-1] for i in range(1, len(prices))]
+        
+        # 分离上涨和下跌幅度
+        gains = [change if change > 0 else 0 for change in changes[-period:]]
+        losses = [-change if change < 0 else 0 for change in changes[-period:]]
+        
+        avg_gain = sum(gains) / period
+        avg_loss = sum(losses) / period
+        
+        # 避免除以 0
+        if avg_loss == 0:
+            return 100.0
+        
+        rs = avg_gain / avg_loss
+        rsi = 100 - (100 / (1 + rs))
+        
+        return round(rsi, 2)
     
     @staticmethod
     def calculate_volume_ma(volumes: List[float], period: int) -> float:
@@ -178,6 +282,10 @@ class TAAnalysisTool:
         # 计算成交量均线
         vol5 = TAAnalysisTool.calculate_volume_ma(volumes, 5)
         
+        # 计算震荡指标
+        macd_data = TAAnalysisTool.calculate_macd(closes)
+        rsi = TAAnalysisTool.calculate_rsi(closes, 6)
+        
         # 趋势分析
         trend_info = TAAnalysisTool.analyze_trend(
             current_price=current_price,
@@ -199,6 +307,12 @@ class TAAnalysisTool:
             },
             "volume": {
                 "vol5": vol5
+            },
+            "oscillators": {
+                "macd": macd_data["macd"],
+                "signal": macd_data["signal"],
+                "histogram": macd_data["histogram"],
+                "rsi": rsi
             },
             "trend": trend_info,
             "latest_kline": latest_kline,

@@ -74,13 +74,15 @@ def test_kline(stock_code: str):
     return {"count": len(data), "data": data}
 
 @app.get("/ta-analysis/{stock_code}", response_model=TAAnalysisResult)
-def get_technical_analysis(stock_code: str, days: int = 30):
+def get_technical_analysis(stock_code: str, days: int = 60):
     """
     技术指标分析接口
     
     返回：
     - MA5/MA10/MA20 均线
     - VOL5 成交量均线
+    - MACD（快线、慢线、柱状图）
+    - RSI(6) 相对强弱指标
     - 趋势判断（看涨/看跌/中性）
     - 信号强度（强/中等/弱）
     """

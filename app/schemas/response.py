@@ -14,6 +14,14 @@ class VolumeLine(BaseModel):
     vol5: Optional[float] = None
 
 
+class OscillatorIndicators(BaseModel):
+    """震荡指标"""
+    macd: Optional[float] = None  # MACD 值（快线 - 慢线）
+    signal: Optional[float] = None  # 信号线（DEA）
+    histogram: Optional[float] = None  # MACD 柱状图
+    rsi: Optional[float] = None  # RSI(6) 相对强弱指标
+
+
 class TrendSignal(BaseModel):
     """趋势信号"""
     signal: str  # "bullish"（看涨）, "bearish"（看跌）, "neutral"（中性）
@@ -31,6 +39,9 @@ class TAAnalysisResult(BaseModel):
     
     # 成交量均线
     volume: VolumeLine
+    
+    # 震荡指标
+    oscillators: OscillatorIndicators
     
     # 当前价格
     current_price: float
