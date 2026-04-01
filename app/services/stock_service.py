@@ -1,7 +1,10 @@
 import akshare as ak
 import os
+from typing import List, Dict, Any
 from app.repository.stock_repository import stock_repository
 from app.logger.logger import log_info, log_error
+from app.tools.ta_analysis_tool import TAAnalysisTool
+from app.schemas.response import TAAnalysisResult
 
 # 禁用代理，直连东方财富网
 os.environ['HTTP_PROXY'] = ''
@@ -64,6 +67,59 @@ class StockService:
             return db_data
         except Exception as e:
             log_error("get_kline_failed", stock_code=stock_code, error=str(e))
+            raise
+    
+    def analyze_technical_indicators(self, stock_code: str, days: int = 30) -> TAAnalysisResult:
+        """
+        技术指标分析
+        
+        Args:
+            stock_code: 股票代码
+            days: 获取的天数
+            
+        Returns:
+            TAAnalysisResult: 技术指标分析结果
+        """
+        try:
+            # 获取 K 线数据
+            kline_data = self.get_recent_kline(stock_code, days)
+            
+            if not kline_data or len(kline_data) == 0:
+                raise ValueError(f"未获取到股票 {stock_code} 的 K 线数据")
+            
+            # 使用 TA 工具进行分析
+            analysis_result = TAAnalysisTool.analyze_klines(
+                stock_code=stock_code,
+                kline_data=kline_data
+            )
+            
+            # 转换为 Pydantic 模型
+            result = TAAnalysisResult(
+                stock_code=analysis_result["stock_code"],
+                trade_date=analysis_result["trade_date"],
+                current_price=analysis_result["current_price"],
+                lines={
+                    "ma5": analysis_result["lines"]["ma5"],
+                    "ma10": analysis_result["lines"]["ma10"],
+                    "ma20": analysis_result["lines"]["ma20"]
+                },
+                volume={
+                    "vol5": analysis_result["volume"]["vol5"]
+                },
+                trend={
+                    "signal": analysis_result["trend"]["signal"],
+                    "strength": analysis_result["trend"]["strength"],
+                    "description": analysis_result["trend"]["description"]
+                },
+                latest_kline=analysis_result["latest_kline"],
+                analysis_time=analysis_result["analysis_time"]
+            )
+            
+            log_info("technical_analysis_completed", stock_code=stock_code)
+            return result
+            
+        except Exception as e:
+            log_error("technical_analysis_failed", stock_code=stock_code, error=str(e))
             raise
 
 

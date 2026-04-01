@@ -5,6 +5,7 @@ import time
 from datetime import date
 from app.repository.stock_repository import stock_repository
 from app.services.stock_service import stock_service
+from app.schemas.response import TAAnalysisResult
 
 app = FastAPI(title="Stock Agent API")
 
@@ -71,3 +72,17 @@ def test_db():
 def test_kline(stock_code: str):
     data = stock_service.get_recent_kline(stock_code)
     return {"count": len(data), "data": data}
+
+@app.get("/ta-analysis/{stock_code}", response_model=TAAnalysisResult)
+def get_technical_analysis(stock_code: str, days: int = 30):
+    """
+    技术指标分析接口
+    
+    返回：
+    - MA5/MA10/MA20 均线
+    - VOL5 成交量均线
+    - 趋势判断（看涨/看跌/中性）
+    - 信号强度（强/中等/弱）
+    """
+    result = stock_service.analyze_technical_indicators(stock_code, days)
+    return result
